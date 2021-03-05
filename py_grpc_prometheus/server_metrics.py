@@ -1,4 +1,5 @@
 from prometheus_client import Counter
+from prometheus_client import Gauge
 from prometheus_client import Histogram
 
 def init_metrics(registry):
@@ -33,6 +34,12 @@ def init_metrics(registry):
           "Histogram of response latency (seconds) of gRPC that had been "
           "application-level handled by the server",
           ["grpc_type", "grpc_service", "grpc_method"],
+          registry=registry
+      ),
+      "grpc_server_inflight_requests": Gauge(
+          "grpc_server_inflight_requests",
+          "Inflight RPCs active on the server.",
+          ["grpc_service", "grpc_method"],
           registry=registry
       )
   }
