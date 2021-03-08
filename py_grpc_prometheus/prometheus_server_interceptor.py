@@ -9,6 +9,9 @@ from prometheus_client.registry import REGISTRY
 from py_grpc_prometheus import grpc_utils
 from py_grpc_prometheus import server_metrics
 
+DEFAULT_SKIP_METHODS=(
+  'grpc.health.v1.Health:Check',
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -19,9 +22,11 @@ class PromServerInterceptor(grpc.ServerInterceptor):
                legacy=False,
                skip_exceptions=False,
                log_exceptions=True,
+               skip_methods=DEFAULT_SKIP_METHODS,
                registry=REGISTRY):
     self._enable_handling_time_histogram = enable_handling_time_histogram
     self._legacy = legacy
+    self._skip_methods = set(skip_methods or [])
     self._grpc_server_handled_total_counter = server_metrics.get_grpc_server_handled_counter(
         self._legacy,
         registry
@@ -42,6 +47,9 @@ class PromServerInterceptor(grpc.ServerInterceptor):
     """
 
     grpc_service_name, grpc_method_name, _ = grpc_utils.split_method_call(handler_call_details)
+
+    if f"{grpc_service_name}:{grpc_method_name}" in self._skip_methods:
+      return continuation(handler_call_details)
 
     def metrics_wrapper(behavior, request_streaming, response_streaming):
       def new_behavior(request_or_iterator, servicer_context):
